@@ -1,0 +1,2042 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Device Portal Validator Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+<style>
+/* ===== CSS VARIABLES & THEME ===== */
+:root {
+  --bg-primary: #0A0E27;
+  --bg-secondary: #0F1535;
+  --bg-card: rgba(255,255,255,0.04);
+  --bg-card-hover: rgba(255,255,255,0.07);
+  --border: rgba(255,255,255,0.08);
+  --border-active: rgba(79,142,247,0.5);
+  --text-primary: #F0F4FF;
+  --text-secondary: #8892B0;
+  --text-muted: #4A5568;
+  --accent-blue: #4F8EF7;
+  --accent-cyan: #00D4FF;
+  --accent-purple: #7C3AED;
+  --success: #00C851;
+  --error: #FF4444;
+  --warning: #FFBB33;
+  --glass: rgba(255,255,255,0.05);
+  --glass-border: rgba(255,255,255,0.1);
+  --shadow: 0 8px 32px rgba(0,0,0,0.4);
+  --shadow-glow: 0 0 30px rgba(79,142,247,0.15);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --radius-xs: 6px;
+  --transition: all 0.25s cubic-bezier(0.4,0,0.2,1);
+}
+[data-theme="light"] {
+  --bg-primary: #F0F4FF;
+  --bg-secondary: #E8EEFF;
+  --bg-card: rgba(255,255,255,0.8);
+  --bg-card-hover: rgba(255,255,255,0.95);
+  --border: rgba(0,0,0,0.08);
+  --border-active: rgba(79,142,247,0.5);
+  --text-primary: #0A0E27;
+  --text-secondary: #4A5568;
+  --text-muted: #8892B0;
+  --glass: rgba(255,255,255,0.7);
+  --glass-border: rgba(255,255,255,0.9);
+  --shadow: 0 8px 32px rgba(0,0,0,0.12);
+  --shadow-glow: 0 0 30px rgba(79,142,247,0.1);
+}
+
+/* ===== RESET & BASE ===== */
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  font-family:'Inter',sans-serif;
+  background:var(--bg-primary);
+  color:var(--text-primary);
+  min-height:100vh;
+  overflow-x:hidden;
+  transition:var(--transition);
+}
+::-webkit-scrollbar{width:6px;height:6px;}
+::-webkit-scrollbar-track{background:var(--bg-secondary);}
+::-webkit-scrollbar-thumb{background:var(--accent-blue);border-radius:3px;}
+::selection{background:rgba(79,142,247,0.3);color:var(--text-primary);}
+
+/* ===== ANIMATIONS ===== */
+@keyframes fadeIn{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+@keyframes slideIn{from{opacity:0;transform:translateX(-20px);}to{opacity:1;transform:translateX(0);}}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.5;}}
+@keyframes spin{to{transform:rotate(360deg);}}
+@keyframes glow{0%,100%{box-shadow:0 0 20px rgba(79,142,247,0.3);}50%{box-shadow:0 0 40px rgba(79,142,247,0.6),0 0 60px rgba(0,212,255,0.2);}}
+@keyframes shimmer{0%{background-position:-200% 0;}100%{background-position:200% 0;}}
+@keyframes bounce{0%,100%{transform:translateY(0);}50%{transform:translateY(-6px);}}
+@keyframes countUp{from{transform:scale(0.5);opacity:0;}to{transform:scale(1);opacity:1;}}
+@keyframes toastIn{from{opacity:0;transform:translateX(100px);}to{opacity:1;transform:translateX(0);}}
+@keyframes toastOut{from{opacity:1;transform:translateX(0);}to{opacity:0;transform:translateX(100px);}}
+@keyframes progressPulse{0%,100%{opacity:1;}50%{opacity:0.7;}}
+@keyframes float{0%,100%{transform:translateY(0px);}50%{transform:translateY(-8px);}}
+@keyframes ripple{0%{transform:scale(0);opacity:1;}100%{transform:scale(4);opacity:0;}}
+@keyframes gradientShift{0%{background-position:0% 50%;}50%{background-position:100% 50%;}100%{background-position:0% 50%;}}
+
+/* ===== BACKGROUND ===== */
+.bg-grid{
+  position:fixed;inset:0;z-index:0;
+  background-image:linear-gradient(rgba(79,142,247,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(79,142,247,0.03) 1px,transparent 1px);
+  background-size:50px 50px;
+  pointer-events:none;
+}
+.bg-orb{
+  position:fixed;border-radius:50%;filter:blur(80px);pointer-events:none;z-index:0;
+}
+.bg-orb-1{width:500px;height:500px;background:rgba(79,142,247,0.08);top:-100px;right:-100px;animation:float 8s ease-in-out infinite;}
+.bg-orb-2{width:400px;height:400px;background:rgba(0,212,255,0.06);bottom:-100px;left:-100px;animation:float 10s ease-in-out infinite reverse;}
+.bg-orb-3{width:300px;height:300px;background:rgba(124,58,237,0.05);top:50%;left:50%;animation:float 12s ease-in-out infinite;}
+
+/* ===== LAYOUT ===== */
+#app{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;}
+
+/* ===== HEADER ===== */
+.header{
+  background:rgba(10,14,39,0.8);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+  padding:0 24px;
+  height:64px;
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:100;
+}
+[data-theme="light"] .header{background:rgba(240,244,255,0.85);}
+.header-logo{display:flex;align-items:center;gap:12px;}
+.logo-icon{
+  width:36px;height:36px;border-radius:10px;
+  background:linear-gradient(135deg,var(--accent-blue),var(--accent-cyan));
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;animation:glow 3s ease-in-out infinite;
+}
+.logo-text{font-size:18px;font-weight:800;background:linear-gradient(90deg,var(--accent-blue),var(--accent-cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.logo-sub{font-size:11px;color:var(--text-muted);font-weight:500;letter-spacing:0.5px;}
+.header-stats{display:flex;gap:16px;align-items:center;}
+.stat-pill{
+  background:var(--glass);border:1px solid var(--glass-border);
+  border-radius:20px;padding:6px 14px;
+  font-size:12px;color:var(--text-secondary);
+  display:flex;align-items:center;gap:6px;
+}
+.stat-pill .val{color:var(--text-primary);font-weight:700;}
+.header-actions{display:flex;align-items:center;gap:10px;}
+.btn-icon{
+  width:36px;height:36px;border-radius:8px;border:1px solid var(--border);
+  background:var(--glass);color:var(--text-secondary);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  transition:var(--transition);font-size:16px;
+}
+.btn-icon:hover{background:var(--bg-card-hover);color:var(--text-primary);border-color:var(--border-active);}
+
+/* ===== STEP WIZARD ===== */
+.wizard-steps{
+  display:flex;align-items:center;justify-content:center;
+  padding:20px 24px;gap:0;
+  background:var(--bg-secondary);
+  border-bottom:1px solid var(--border);
+}
+.step-item{display:flex;align-items:center;}
+.step-circle{
+  width:36px;height:36px;border-radius:50%;
+  border:2px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:700;color:var(--text-muted);
+  transition:var(--transition);position:relative;
+  background:var(--bg-primary);cursor:pointer;
+}
+.step-circle.active{
+  border-color:var(--accent-blue);color:var(--accent-blue);
+  box-shadow:0 0 20px rgba(79,142,247,0.3);
+  background:rgba(79,142,247,0.1);
+}
+.step-circle.completed{
+  border-color:var(--success);
+  background:var(--success);color:#fff;
+}
+.step-label{margin-left:8px;font-size:13px;font-weight:600;color:var(--text-muted);}
+.step-label.active{color:var(--text-primary);}
+.step-connector{width:60px;height:2px;background:var(--border);margin:0 12px;transition:var(--transition);}
+.step-connector.completed{background:linear-gradient(90deg,var(--success),var(--accent-blue));}
+
+/* ===== MAIN CONTENT ===== */
+.main-content{flex:1;padding:24px;max-width:1400px;margin:0 auto;width:100%;}
+.step-panel{display:none;animation:fadeIn 0.4s ease;}
+.step-panel.active{display:block;}
+
+/* ===== CARDS ===== */
+.card{
+  background:var(--bg-card);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:24px;
+  transition:var(--transition);
+  position:relative;overflow:hidden;
+}
+.card:hover{background:var(--bg-card-hover);border-color:var(--glass-border);}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+.card-title{font-size:16px;font-weight:700;color:var(--text-primary);display:flex;align-items:center;gap:8px;}
+.card-title .icon{font-size:20px;}
+.card-subtitle{font-size:13px;color:var(--text-secondary);margin-top:4px;}
+
+/* ===== DROP ZONE ===== */
+.dropzone{
+  border:2px dashed var(--border);
+  border-radius:var(--radius);
+  padding:48px 24px;
+  text-align:center;
+  cursor:pointer;
+  transition:var(--transition);
+  position:relative;overflow:hidden;
+  background:linear-gradient(135deg,rgba(79,142,247,0.02),rgba(0,212,255,0.02));
+}
+.dropzone:hover,.dropzone.drag-over{
+  border-color:var(--accent-blue);
+  background:rgba(79,142,247,0.05);
+  transform:scale(1.005);
+}
+.dropzone-icon{font-size:48px;margin-bottom:16px;animation:float 3s ease-in-out infinite;}
+.dropzone-title{font-size:18px;font-weight:700;color:var(--text-primary);margin-bottom:8px;}
+.dropzone-sub{font-size:13px;color:var(--text-secondary);}
+.dropzone-sub span{color:var(--accent-blue);font-weight:600;cursor:pointer;}
+.dropzone input[type="file"]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+
+/* ===== FILE INFO ===== */
+.file-info{
+  background:rgba(79,142,247,0.08);
+  border:1px solid rgba(79,142,247,0.2);
+  border-radius:var(--radius-sm);
+  padding:16px;
+  display:flex;align-items:center;gap:16px;
+  animation:slideIn 0.3s ease;
+}
+.file-icon{font-size:32px;}
+.file-details{flex:1;}
+.file-name{font-weight:600;font-size:14px;color:var(--text-primary);}
+.file-meta{font-size:12px;color:var(--text-secondary);margin-top:4px;}
+.file-badge{
+  background:rgba(0,200,81,0.15);border:1px solid rgba(0,200,81,0.3);
+  color:var(--success);border-radius:20px;padding:4px 12px;font-size:11px;font-weight:600;
+}
+
+/* ===== PROGRESS BAR ===== */
+.progress-container{margin:16px 0;}
+.progress-label{display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary);margin-bottom:8px;}
+.progress-bar{
+  height:6px;background:var(--border);border-radius:3px;overflow:hidden;
+}
+.progress-fill{
+  height:100%;
+  background:linear-gradient(90deg,var(--accent-blue),var(--accent-cyan));
+  border-radius:3px;
+  transition:width 0.5s cubic-bezier(0.4,0,0.2,1);
+  position:relative;
+}
+.progress-fill::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.3),transparent);
+  animation:shimmer 1.5s infinite;
+  background-size:200% 100%;
+}
+
+/* ===== COLUMN SELECTOR ===== */
+.column-selector{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
+.col-chip{
+  padding:6px 14px;border-radius:20px;font-size:12px;font-weight:500;
+  border:1px solid var(--border);background:var(--glass);
+  color:var(--text-secondary);cursor:pointer;transition:var(--transition);
+}
+.col-chip:hover{border-color:var(--accent-blue);color:var(--accent-blue);}
+.col-chip.selected{
+  background:rgba(79,142,247,0.15);border-color:var(--accent-blue);
+  color:var(--accent-blue);font-weight:600;
+}
+
+/* ===== PREVIEW TABLE ===== */
+.preview-table-wrap{
+  overflow:auto;border-radius:var(--radius-sm);
+  border:1px solid var(--border);
+  max-height:280px;
+}
+.preview-table{width:100%;border-collapse:collapse;font-size:12px;}
+.preview-table th{
+  background:rgba(79,142,247,0.1);color:var(--accent-blue);
+  font-weight:600;padding:10px 14px;text-align:left;
+  border-bottom:1px solid var(--border);white-space:nowrap;
+  position:sticky;top:0;
+}
+.preview-table td{
+  padding:8px 14px;border-bottom:1px solid var(--border);
+  color:var(--text-secondary);white-space:nowrap;
+  transition:var(--transition);
+}
+.preview-table tr:hover td{background:var(--bg-card-hover);color:var(--text-primary);}
+.preview-table tr:last-child td{border-bottom:none;}
+
+/* ===== TABS ===== */
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:20px;}
+.tab{
+  padding:10px 20px;font-size:13px;font-weight:600;color:var(--text-muted);
+  cursor:pointer;transition:var(--transition);border-bottom:2px solid transparent;
+  margin-bottom:-1px;
+}
+.tab:hover{color:var(--text-secondary);}
+.tab.active{color:var(--accent-blue);border-bottom-color:var(--accent-blue);}
+
+/* ===== TEXTAREA ===== */
+.search-textarea{
+  width:100%;min-height:200px;
+  background:var(--bg-secondary);border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  color:var(--text-primary);font-family:'Inter',sans-serif;font-size:13px;
+  padding:14px;resize:vertical;transition:var(--transition);
+  line-height:1.6;
+}
+.search-textarea:focus{outline:none;border-color:var(--accent-blue);box-shadow:0 0 0 3px rgba(79,142,247,0.1);}
+.search-textarea::placeholder{color:var(--text-muted);}
+.char-counter{text-align:right;font-size:11px;color:var(--text-muted);margin-top:6px;}
+
+/* ===== BUTTONS ===== */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:10px 20px;border-radius:var(--radius-sm);font-size:13px;font-weight:600;
+  cursor:pointer;transition:var(--transition);border:none;font-family:'Inter',sans-serif;
+  position:relative;overflow:hidden;
+}
+.btn::after{
+  content:'';position:absolute;inset:50% 50%;
+  background:rgba(255,255,255,0.2);border-radius:50%;
+  transition:inset 0.6s ease,opacity 0.6s ease;opacity:0;
+}
+.btn:active::after{inset:-50% -50%;opacity:1;}
+.btn-primary{background:linear-gradient(135deg,var(--accent-blue),#6BA3FF);color:#fff;}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(79,142,247,0.4);}
+.btn-secondary{background:var(--glass);border:1px solid var(--border);color:var(--text-primary);}
+.btn-secondary:hover{background:var(--bg-card-hover);border-color:var(--accent-blue);}
+.btn-success{background:linear-gradient(135deg,var(--success),#00E65C);color:#fff;}
+.btn-success:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(0,200,81,0.4);}
+.btn-danger{background:linear-gradient(135deg,var(--error),#FF6B6B);color:#fff;}
+.btn-danger:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(255,68,68,0.4);}
+.btn-warning{background:linear-gradient(135deg,var(--warning),#FFCC66);color:#1a1a1a;}
+.btn-lg{padding:14px 28px;font-size:15px;border-radius:var(--radius);}
+.btn-sm{padding:6px 14px;font-size:12px;border-radius:var(--radius-xs);}
+.btn:disabled{opacity:0.5;cursor:not-allowed;transform:none!important;}
+
+/* ===== STATS DASHBOARD ===== */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;}
+@media(max-width:768px){.stats-grid{grid-template-columns:repeat(2,1fr);}}
+.stat-card{
+  background:var(--bg-card);border:1px solid var(--border);
+  border-radius:var(--radius);padding:20px;
+  text-align:center;transition:var(--transition);
+  position:relative;overflow:hidden;
+}
+.stat-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  border-radius:var(--radius) var(--radius) 0 0;
+}
+.stat-card.total::before{background:linear-gradient(90deg,var(--accent-blue),var(--accent-cyan));}
+.stat-card.found::before{background:linear-gradient(90deg,var(--success),#00E65C);}
+.stat-card.notfound::before{background:linear-gradient(90deg,var(--error),#FF6B6B);}
+.stat-card.accuracy::before{background:linear-gradient(90deg,var(--warning),#FFCC66);}
+.stat-val{font-size:32px;font-weight:900;letter-spacing:-1px;animation:countUp 0.5s ease;}
+.stat-val.total{background:linear-gradient(135deg,var(--accent-blue),var(--accent-cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.stat-val.found{color:var(--success);}
+.stat-val.notfound{color:var(--error);}
+.stat-val.accuracy{color:var(--warning);}
+.stat-label{font-size:12px;color:var(--text-muted);font-weight:500;margin-top:4px;}
+.stat-sub{font-size:11px;color:var(--text-muted);margin-top:6px;}
+
+/* ===== PIE CHART ===== */
+.pie-chart-container{display:flex;align-items:center;gap:24px;padding:16px;}
+.pie-chart{
+  width:120px;height:120px;border-radius:50%;
+  background:conic-gradient(var(--success) 0deg, var(--success) 0deg, var(--error) 0deg, var(--error) 360deg);
+  transition:background 0.8s ease;
+  flex-shrink:0;
+  box-shadow:0 4px 20px rgba(0,0,0,0.3);
+}
+.pie-legend{display:flex;flex-direction:column;gap:8px;}
+.legend-item{display:flex;align-items:center;gap:8px;font-size:12px;}
+.legend-dot{width:10px;height:10px;border-radius:50%;}
+
+/* ===== RESULTS TABLE ===== */
+.results-wrap{
+  overflow:auto;border-radius:var(--radius-sm);
+  border:1px solid var(--border);
+  max-height:500px;
+}
+.results-table{width:100%;border-collapse:collapse;font-size:12px;}
+.results-table th{
+  background:var(--bg-secondary);color:var(--text-secondary);
+  font-weight:600;padding:12px 14px;text-align:left;
+  border-bottom:1px solid var(--border);white-space:nowrap;
+  position:sticky;top:0;z-index:2;cursor:pointer;user-select:none;
+}
+.results-table th:hover{color:var(--accent-blue);}
+.results-table th .sort-icon{margin-left:4px;opacity:0.5;}
+.results-table td{
+  padding:10px 14px;border-bottom:1px solid rgba(255,255,255,0.04);
+  color:var(--text-secondary);transition:var(--transition);
+  max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.results-table tr:hover td{background:var(--bg-card-hover);}
+.results-table tr.found-row td{background:rgba(0,200,81,0.04);}
+.results-table tr.found-row:hover td{background:rgba(0,200,81,0.08);}
+.results-table tr.notfound-row td{background:rgba(255,68,68,0.04);}
+.results-table tr.notfound-row:hover td{background:rgba(255,68,68,0.08);}
+
+/* ===== BADGES ===== */
+.badge{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700;
+}
+.badge-found{background:rgba(0,200,81,0.15);color:var(--success);border:1px solid rgba(0,200,81,0.3);}
+.badge-notfound{background:rgba(255,68,68,0.15);color:var(--error);border:1px solid rgba(255,68,68,0.3);}
+.badge-warning{background:rgba(255,187,51,0.15);color:var(--warning);border:1px solid rgba(255,187,51,0.3);}
+
+/* ===== CONFIDENCE BAR ===== */
+.confidence{
+  display:flex;align-items:center;gap:8px;
+}
+.confidence-bar{
+  flex:1;height:4px;background:var(--border);border-radius:2px;overflow:hidden;
+}
+.confidence-fill{height:100%;border-radius:2px;transition:width 0.5s ease;}
+.confidence-text{font-size:10px;font-weight:700;min-width:30px;text-align:right;}
+
+/* ===== FILTER BAR ===== */
+.filter-bar{
+  display:flex;flex-wrap:wrap;align-items:center;gap:12px;
+  padding:16px;background:var(--bg-secondary);
+  border-radius:var(--radius-sm);margin-bottom:16px;
+}
+.filter-search{
+  flex:1;min-width:200px;
+  background:var(--bg-card);border:1px solid var(--border);
+  border-radius:var(--radius-xs);padding:8px 14px;
+  color:var(--text-primary);font-family:'Inter',sans-serif;font-size:12px;
+}
+.filter-search:focus{outline:none;border-color:var(--accent-blue);}
+.filter-btns{display:flex;gap:6px;}
+.filter-btn{
+  padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;
+  border:1px solid var(--border);background:var(--glass);
+  color:var(--text-muted);cursor:pointer;transition:var(--transition);
+}
+.filter-btn:hover,.filter-btn.active{
+  background:rgba(79,142,247,0.1);border-color:var(--accent-blue);color:var(--accent-blue);
+}
+.filter-btn.found-filter.active{background:rgba(0,200,81,0.1);border-color:var(--success);color:var(--success);}
+.filter-btn.notfound-filter.active{background:rgba(255,68,68,0.1);border-color:var(--error);color:var(--error);}
+
+/* ===== TOAST ===== */
+.toast-container{position:fixed;bottom:24px;right:24px;z-index:1000;display:flex;flex-direction:column;gap:10px;}
+.toast{
+  background:var(--bg-secondary);border:1px solid var(--border);
+  border-radius:var(--radius-sm);padding:14px 18px;
+  display:flex;align-items:center;gap:12px;min-width:280px;max-width:380px;
+  box-shadow:var(--shadow);animation:toastIn 0.3s ease;
+  font-size:13px;backdrop-filter:blur(20px);
+}
+.toast.success{border-left:3px solid var(--success);}
+.toast.error{border-left:3px solid var(--error);}
+.toast.warning{border-left:3px solid var(--warning);}
+.toast.info{border-left:3px solid var(--accent-blue);}
+.toast-icon{font-size:18px;flex-shrink:0;}
+.toast-msg{flex:1;color:var(--text-primary);}
+.toast-close{cursor:pointer;color:var(--text-muted);font-size:16px;line-height:1;}
+.toast-close:hover{color:var(--text-primary);}
+
+/* ===== SKELETON ===== */
+.skeleton{
+  background:linear-gradient(90deg,var(--bg-card) 25%,var(--bg-card-hover) 50%,var(--bg-card) 75%);
+  background-size:200% 100%;
+  animation:shimmer 1.5s infinite;border-radius:4px;
+}
+
+/* ===== LOADING SPINNER ===== */
+.spinner{
+  width:20px;height:20px;border:2px solid var(--border);
+  border-top-color:var(--accent-blue);border-radius:50%;
+  animation:spin 0.6s linear infinite;
+}
+.spinner-lg{width:40px;height:40px;border-width:3px;}
+
+/* ===== PROCESSING OVERLAY ===== */
+.processing-overlay{
+  display:none;position:fixed;inset:0;z-index:200;
+  background:rgba(10,14,39,0.9);backdrop-filter:blur(10px);
+  align-items:center;justify-content:center;flex-direction:column;gap:20px;
+}
+.processing-overlay.show{display:flex;}
+.processing-card{
+  background:var(--bg-secondary);border:1px solid var(--border);
+  border-radius:var(--radius);padding:40px 60px;text-align:center;
+  max-width:400px;width:90%;
+}
+
+/* ===== SELECT & INPUT ===== */
+select,input[type="text"],input[type="search"]{
+  background:var(--bg-secondary);border:1px solid var(--border);
+  border-radius:var(--radius-xs);padding:8px 14px;
+  color:var(--text-primary);font-family:'Inter',sans-serif;font-size:13px;
+  transition:var(--transition);
+}
+select:focus,input:focus{outline:none;border-color:var(--accent-blue);box-shadow:0 0 0 3px rgba(79,142,247,0.1);}
+select option{background:var(--bg-secondary);}
+
+/* ===== GRID LAYOUTS ===== */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+@media(max-width:900px){.two-col{grid-template-columns:1fr;}}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;}
+@media(max-width:900px){.three-col{grid-template-columns:1fr;}}
+
+/* ===== EXPORT SECTION ===== */
+.export-section{
+  background:var(--bg-secondary);border:1px solid var(--border);
+  border-radius:var(--radius);padding:20px;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;
+}
+.export-title{font-size:14px;font-weight:700;color:var(--text-primary);}
+.export-btns{display:flex;flex-wrap:wrap;gap:10px;}
+
+/* ===== KEYBOARD SHORTCUT ===== */
+.kbd{
+  display:inline-block;padding:2px 6px;border-radius:4px;
+  font-size:11px;font-family:monospace;font-weight:700;
+  background:var(--bg-secondary);border:1px solid var(--border);
+  color:var(--text-muted);
+}
+
+/* ===== SECTION DIVIDER ===== */
+.section-title{
+  font-size:14px;font-weight:700;color:var(--text-secondary);
+  text-transform:uppercase;letter-spacing:1px;
+  display:flex;align-items:center;gap:10px;margin-bottom:16px;
+}
+.section-title::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* ===== SHEET SELECTOR ===== */
+.sheet-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;}
+.sheet-tab{
+  padding:5px 12px;border-radius:20px;font-size:11px;font-weight:600;
+  border:1px solid var(--border);background:var(--glass);
+  color:var(--text-muted);cursor:pointer;transition:var(--transition);
+}
+.sheet-tab:hover{border-color:var(--accent-blue);color:var(--accent-blue);}
+.sheet-tab.active{background:rgba(79,142,247,0.15);border-color:var(--accent-blue);color:var(--accent-blue);}
+
+/* ===== EMPTY STATE ===== */
+.empty-state{
+  text-align:center;padding:60px 20px;color:var(--text-muted);
+}
+.empty-state .icon{font-size:56px;margin-bottom:16px;opacity:0.5;}
+.empty-state .title{font-size:18px;font-weight:700;color:var(--text-secondary);margin-bottom:8px;}
+
+/* ===== COPY BUTTON ===== */
+.copy-feedback{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  background:var(--success);color:#fff;border-radius:4px;
+  padding:4px 10px;font-size:11px;font-weight:700;pointer-events:none;
+  animation:fadeIn 0.2s ease;white-space:nowrap;
+}
+
+/* ===== MEMORY USAGE ===== */
+.perf-bar{
+  display:flex;flex-wrap:wrap;align-items:center;gap:20px;
+  padding:10px 16px;background:var(--bg-secondary);
+  border-radius:var(--radius-xs);font-size:11px;color:var(--text-muted);
+  border:1px solid var(--border);margin-bottom:16px;
+}
+.perf-item{display:flex;align-items:center;gap:6px;}
+.perf-dot{width:6px;height:6px;border-radius:50%;}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:600px){
+  .header-stats{display:none;}
+  .wizard-steps{padding:12px;}
+  .step-label{display:none;}
+  .step-connector{width:30px;}
+  .main-content{padding:12px;}
+  .stats-grid{grid-template-columns:repeat(2,1fr);}
+}
+
+/* ===== DUPLICATE BADGE ===== */
+.dup-badge{
+  background:rgba(255,187,51,0.15);border:1px solid rgba(255,187,51,0.3);
+  color:var(--warning);border-radius:4px;padding:2px 6px;font-size:10px;font-weight:700;
+  margin-left:6px;
+}
+
+/* ===== STEP NAV ===== */
+.step-nav{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-top:28px;padding-top:20px;border-top:1px solid var(--border);
+}
+
+/* ===== INFO BLOCK ===== */
+.info-block{
+  background:rgba(79,142,247,0.06);border:1px solid rgba(79,142,247,0.15);
+  border-radius:var(--radius-sm);padding:14px 16px;
+  font-size:13px;color:var(--text-secondary);
+  display:flex;align-items:flex-start;gap:10px;
+}
+.info-block .icon{font-size:16px;flex-shrink:0;margin-top:1px;}
+
+/* ===== HOVER TOOLTIP ===== */
+[data-tip]{position:relative;}
+[data-tip]:hover::after{
+  content:attr(data-tip);position:absolute;bottom:calc(100% + 8px);left:50%;
+  transform:translateX(-50%);background:var(--bg-secondary);color:var(--text-primary);
+  border:1px solid var(--border);border-radius:6px;padding:4px 10px;
+  font-size:11px;white-space:nowrap;z-index:50;pointer-events:none;
+  box-shadow:var(--shadow);
+}
+
+/* ===== MATCH HIGHLIGHT ===== */
+.match-hl{
+  background:rgba(79,142,247,0.2);color:var(--accent-blue);
+  border-radius:2px;padding:0 2px;font-weight:600;
+}
+
+/* ===== SHORTCUT MODAL ===== */
+.modal-overlay{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,0.7);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;animation:fadeIn 0.2s ease;}
+.modal-box{background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius);padding:32px;max-width:440px;width:90%;max-height:80vh;overflow-y:auto;animation:fadeIn 0.3s ease;}
+
+/* ===== RANGE INPUT ===== */
+input[type="range"]{-webkit-appearance:none;appearance:none;height:4px;background:var(--border);border-radius:2px;outline:none;}
+input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent-blue);cursor:pointer;box-shadow:0 0 0 3px rgba(79,142,247,0.2);}
+
+/* ===== STEP INDICATOR ON MOBILE ===== */
+@media(max-width:500px){.step-item .step-label{display:none;}.step-connector{width:24px;}}
+
+/* ===== GRADIENT TEXT ===== */
+.gradient-text{background:linear-gradient(90deg,var(--accent-blue),var(--accent-cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+
+/* ===== ANIMATED COUNTER ===== */
+.counter-animated{animation:countUp 0.6s cubic-bezier(0.34,1.56,0.64,1);}
+
+/* ===== ROW HIGHLIGHT ON HOVER ===== */
+.results-table tbody tr{cursor:default;}
+
+/* ===== SCROLLABLE SHEET TABS ===== */
+.sheet-tabs{overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px;}
+
+/* ===== STEP DESCRIPTION ===== */
+.step-desc{font-size:12px;color:var(--text-muted);margin-top:2px;}
+
+/* ===== DRAG HANDLE ===== */
+.drag-handle{cursor:ns-resize;text-align:center;color:var(--text-muted);font-size:20px;line-height:1;}
+
+/* ===== WATERMARK ===== */
+.watermark{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--text-muted);opacity:0.4;pointer-events:none;z-index:0;}
+
+/* ===== SEARCH ID COUNTER BADGE ===== */
+.id-counter-badge{
+  display:inline-flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,var(--accent-blue),var(--accent-cyan));
+  color:#fff;border-radius:20px;padding:4px 14px;font-size:13px;font-weight:700;
+  min-width:60px;
+}
+
+/* ===== COLUMN INFO TOOLTIP ===== */
+.col-chip-wrap{position:relative;display:inline-block;}
+
+/* ===== STATUS INDICATOR ===== */
+.status-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px;}
+.status-dot.online{background:var(--success);box-shadow:0 0 6px var(--success);}
+.status-dot.offline{background:var(--text-muted);}
+
+/* ===== NAV STEP NUMBER ANIMATION ===== */
+.step-circle.active{animation:glow 2s ease-in-out infinite;}
+
+/* ===== EXPORT CARD ===== */
+.export-card{
+  background:linear-gradient(135deg,rgba(79,142,247,0.08),rgba(0,212,255,0.05));
+  border:1px solid rgba(79,142,247,0.2);
+}
+
+/* ===== CHECKLIST ITEMS ===== */
+.checklist-item{
+  display:flex;align-items:center;gap:10px;padding:10px 0;
+  border-bottom:1px solid var(--border);font-size:13px;
+}
+.check-icon{font-size:16px;flex-shrink:0;}
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="bg-orb bg-orb-1"></div>
+<div class="bg-orb bg-orb-2"></div>
+<div class="bg-orb bg-orb-3"></div>
+<div class="toast-container" id="toastContainer"></div>
+<div class="processing-overlay" id="processingOverlay">
+  <div class="processing-card">
+    <div class="spinner spinner-lg" style="margin:0 auto 20px;"></div>
+    <div style="font-size:18px;font-weight:700;margin-bottom:8px;" id="processingTitle">Processing...</div>
+    <div style="font-size:13px;color:var(--text-secondary);margin-bottom:20px;" id="processingSubtitle">Please wait while we analyze your data</div>
+    <div class="progress-bar"><div class="progress-fill" id="processingProgressFill" style="width:0%"></div></div>
+    <div style="font-size:12px;color:var(--text-muted);margin-top:8px;" id="processingProgressText">0%</div>
+  </div>
+</div>
+
+<div id="app">
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-logo">
+      <div class="logo-icon">🔍</div>
+      <div>
+        <div class="logo-text">Device Portal Validator Pro</div>
+        <div class="logo-sub">Enterprise Validation Suite v2.0</div>
+      </div>
+    </div>
+    <div class="header-stats">
+      <div class="stat-pill">📂 Portal Rows: <span class="val" id="hdrRows">—</span></div>
+      <div class="stat-pill">🔍 Searched: <span class="val" id="hdrSearched">—</span></div>
+      <div class="stat-pill">✅ Found: <span class="val" id="hdrFound">—</span></div>
+      <div class="stat-pill">⏱ Time: <span class="val" id="hdrTime">—</span></div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-icon" onclick="toggleTheme()" data-tip="Toggle Theme" id="themeBtn" title="Toggle theme">🌙</button>
+      <button class="btn-icon" onclick="showShortcuts()" data-tip="Keyboard Shortcuts" title="Shortcuts">⌨️</button>
+      <button class="btn-icon" onclick="resetAll()" data-tip="Reset All" title="Reset">🔄</button>
+    </div>
+  </header>
+
+  <!-- WIZARD STEPS -->
+  <div class="wizard-steps">
+    <div class="step-item">
+      <div class="step-circle active" id="step1Circle" onclick="goToStep(1)">1</div>
+      <div class="step-label active" id="step1Label">Upload Portal File</div>
+    </div>
+    <div class="step-connector" id="conn12"></div>
+    <div class="step-item">
+      <div class="step-circle" id="step2Circle" onclick="goToStep(2)">2</div>
+      <div class="step-label" id="step2Label">Enter Search IDs</div>
+    </div>
+    <div class="step-connector" id="conn23"></div>
+    <div class="step-item">
+      <div class="step-circle" id="step3Circle" onclick="goToStep(3)">3</div>
+      <div class="step-label" id="step3Label">View Results</div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="main-content">
+
+    <!-- ===== STEP 1 ===== -->
+    <div class="step-panel active" id="stepPanel1">
+      <div class="two-col">
+        <div>
+          <div class="card" style="margin-bottom:20px;">
+            <div class="card-header">
+              <div>
+                <div class="card-title"><span class="icon">📁</span> Upload Portal Excel File</div>
+                <div class="card-subtitle">Upload the main portal file to validate against</div>
+              </div>
+            </div>
+            <div class="dropzone" id="dropzone1" ondragover="handleDrag(event,'dropzone1')" ondragleave="handleDragLeave(event,'dropzone1')" ondrop="handleDrop(event,'dropzone1','portal')">
+              <input type="file" accept=".xlsx,.xls,.csv" id="fileInput1" onchange="handleFileSelect(event,'portal')">
+              <div class="dropzone-icon">📊</div>
+              <div class="dropzone-title">Drop your Excel file here</div>
+              <div class="dropzone-sub">or <span>browse to upload</span> (.xlsx, .xls, .csv)</div>
+              <div style="margin-top:12px;font-size:11px;color:var(--text-muted);">Supports multiple sheets · Max recommended: 50MB</div>
+            </div>
+            <div id="fileInfo1" style="margin-top:16px;display:none;"></div>
+            <div id="uploadProgress1" style="display:none;" class="progress-container">
+              <div class="progress-label"><span>Parsing file...</span><span id="prog1Text">0%</span></div>
+              <div class="progress-bar"><div class="progress-fill" id="prog1Fill" style="width:0%"></div></div>
+            </div>
+          </div>
+          <!-- Sheet Selector -->
+          <div class="card" id="sheetSelectorCard" style="display:none;margin-bottom:20px;">
+            <div class="card-header">
+              <div class="card-title"><span class="icon">📑</span> Select Sheet</div>
+            </div>
+            <div class="sheet-tabs" id="sheetTabs"></div>
+          </div>
+          <!-- Column Mapping -->
+          <div class="card" id="columnMappingCard" style="display:none;">
+            <div class="card-header">
+              <div>
+                <div class="card-title"><span class="icon">🎯</span> Select Device ID Column</div>
+                <div class="card-subtitle">Pick the column that contains device/serial numbers</div>
+              </div>
+            </div>
+            <div class="column-selector" id="columnSelector"></div>
+            <div style="margin-top:16px;">
+              <label style="font-size:12px;color:var(--text-secondary);display:block;margin-bottom:6px;">Match Type:</label>
+              <div style="display:flex;gap:10px;">
+                <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;">
+                  <input type="radio" name="matchType" value="exact" checked style="accent-color:var(--accent-blue)"> Exact Match
+                </label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;">
+                  <input type="radio" name="matchType" value="fuzzy" style="accent-color:var(--accent-blue)"> Fuzzy Match
+                </label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;">
+                  <input type="radio" name="matchType" value="contains" style="accent-color:var(--accent-blue)"> Contains
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <!-- Preview -->
+          <div class="card" id="previewCard" style="display:none;">
+            <div class="card-header">
+              <div>
+                <div class="card-title"><span class="icon">👁</span> Data Preview</div>
+                <div class="card-subtitle" id="previewSubtitle">Showing first 10 rows</div>
+              </div>
+              <span class="badge badge-found" id="previewBadge">0 rows</span>
+            </div>
+            <div class="preview-table-wrap">
+              <table class="preview-table" id="previewTable"></table>
+            </div>
+          </div>
+          <!-- Column Info -->
+          <div class="card" id="colInfoCard" style="display:none;margin-top:20px;">
+            <div class="card-title" style="margin-bottom:12px;"><span class="icon">📊</span> Dataset Info</div>
+            <div id="datasetInfo" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"></div>
+          </div>
+        </div>
+      </div>
+      <!-- Step 1 Checklist -->
+      <div class="card" style="margin-top:20px;" id="step1Checklist">
+        <div class="card-title" style="margin-bottom:14px;"><span class="icon">✅</span> Setup Checklist</div>
+        <div class="checklist-item">
+          <span class="check-icon" id="chk1FileUpload">⬜</span>
+          <span style="color:var(--text-secondary);">Upload portal Excel file</span>
+        </div>
+        <div class="checklist-item">
+          <span class="check-icon" id="chk1ColSelect">⬜</span>
+          <span style="color:var(--text-secondary);">Select Device ID column</span>
+        </div>
+        <div class="checklist-item" style="border-bottom:none;">
+          <span class="check-icon" id="chk1DataReady">⬜</span>
+          <span style="color:var(--text-secondary);">Data preview verified</span>
+        </div>
+      </div>
+      <div class="step-nav">
+        <div style="font-size:13px;color:var(--text-muted);">💡 <kbd class="kbd">Ctrl+O</kbd> to open file · <kbd class="kbd">Ctrl+Enter</kbd> to validate</div>
+        <button class="btn btn-primary btn-lg" onclick="proceedToStep2()" id="step1NextBtn" disabled>
+          Continue to Step 2 →
+        </button>
+      </div>
+    </div>
+
+    <!-- ===== STEP 2 ===== -->
+    <div class="step-panel" id="stepPanel2">
+      <div class="two-col">
+        <div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><span class="icon">🔍</span> Search Device IDs</div>
+            </div>
+            <div class="tabs">
+              <div class="tab active" id="tab1" onclick="switchTab(1)">✏️ Paste IDs</div>
+              <div class="tab" id="tab2" onclick="switchTab(2)">📁 Upload File</div>
+            </div>
+            <!-- Tab 1: Paste -->
+            <div id="tabContent1">
+              <div class="info-block" style="margin-bottom:14px;">
+                <span class="icon">ℹ️</span>
+                <span>Paste one Device ID per line. Blank lines and duplicates will be handled automatically.</span>
+              </div>
+              <textarea class="search-textarea" id="searchTextarea" placeholder="Paste device IDs here, one per line:&#10;&#10;SN001234&#10;DEV-56789&#10;DEVICE-ABC123&#10;..." onkeyup="updateSearchCount()"></textarea>
+              <div class="char-counter" id="charCounter">0 IDs entered · 0 characters</div>
+              <div style="display:flex;gap:10px;margin-top:12px;">
+                <button class="btn btn-secondary btn-sm" onclick="clearSearch()">🗑 Clear</button>
+                <button class="btn btn-secondary btn-sm" onclick="sampleData()">📋 Load Sample</button>
+                <button class="btn btn-secondary btn-sm" onclick="deduplicateSearch()">🔗 Deduplicate</button>
+              </div>
+            </div>
+            <!-- Tab 2: Upload -->
+            <div id="tabContent2" style="display:none;">
+              <div class="dropzone" id="dropzone2" style="padding:32px;" ondragover="handleDrag(event,'dropzone2')" ondragleave="handleDragLeave(event,'dropzone2')" ondrop="handleDrop(event,'dropzone2','search')">
+                <input type="file" accept=".xlsx,.xls,.csv" id="fileInput2" onchange="handleFileSelect(event,'search')">
+                <div class="dropzone-icon" style="font-size:36px;">📋</div>
+                <div class="dropzone-title" style="font-size:15px;">Upload Search IDs File</div>
+                <div class="dropzone-sub">Excel or CSV with device IDs</div>
+              </div>
+              <div id="searchFileInfo" style="margin-top:12px;display:none;"></div>
+              <div id="searchColSelector" style="display:none;margin-top:12px;">
+                <div class="section-title">Select ID Column</div>
+                <div class="column-selector" id="searchColumnChips"></div>
+              </div>
+              <div id="searchPreviewIds" style="display:none;margin-top:12px;">
+                <div class="section-title">Preview IDs <span id="searchIdCount" style="font-size:12px;font-weight:400;color:var(--accent-blue);"></span></div>
+                <div style="max-height:180px;overflow-y:auto;background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-xs);padding:12px;">
+                  <div id="searchIdList" style="font-size:12px;color:var(--text-secondary);line-height:2;font-family:monospace;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:20px;">
+            <div class="card-title" style="margin-bottom:16px;"><span class="icon">📊</span> Search Summary</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+              <div style="text-align:center;padding:16px;background:rgba(79,142,247,0.06);border-radius:var(--radius-sm);border:1px solid rgba(79,142,247,0.15);">
+                <div style="font-size:28px;font-weight:900;color:var(--accent-blue);" id="s2TotalIds">0</div>
+                <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Total IDs</div>
+              </div>
+              <div style="text-align:center;padding:16px;background:rgba(255,187,51,0.06);border-radius:var(--radius-sm);border:1px solid rgba(255,187,51,0.15);">
+                <div style="font-size:28px;font-weight:900;color:var(--warning);" id="s2DupIds">0</div>
+                <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Duplicates</div>
+              </div>
+              <div style="text-align:center;padding:16px;background:rgba(0,200,81,0.06);border-radius:var(--radius-sm);border:1px solid rgba(0,200,81,0.15);">
+                <div style="font-size:28px;font-weight:900;color:var(--success);" id="s2UniqueIds">0</div>
+                <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Unique IDs</div>
+              </div>
+              <div style="text-align:center;padding:16px;background:rgba(0,212,255,0.06);border-radius:var(--radius-sm);border:1px solid rgba(0,212,255,0.15);">
+                <div style="font-size:28px;font-weight:900;color:var(--accent-cyan);" id="s2PortalRows">0</div>
+                <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Portal Rows</div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title" style="margin-bottom:12px;"><span class="icon">⚙️</span> Match Settings</div>
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              <label style="display:flex;align-items:center;justify-content:space-between;font-size:13px;">
+                <span style="color:var(--text-secondary);">Case-insensitive matching</span>
+                <input type="checkbox" id="chkCaseInsensitive" checked style="accent-color:var(--accent-blue);width:16px;height:16px;">
+              </label>
+              <label style="display:flex;align-items:center;justify-content:space-between;font-size:13px;">
+                <span style="color:var(--text-secondary);">Trim whitespace</span>
+                <input type="checkbox" id="chkTrimWhitespace" checked style="accent-color:var(--accent-blue);width:16px;height:16px;">
+              </label>
+              <label style="display:flex;align-items:center;justify-content:space-between;font-size:13px;">
+                <span style="color:var(--text-secondary);">Skip duplicates in results</span>
+                <input type="checkbox" id="chkSkipDuplicates" checked style="accent-color:var(--accent-blue);width:16px;height:16px;">
+              </label>
+              <label style="display:flex;align-items:center;justify-content:space-between;font-size:13px;">
+                <span style="color:var(--text-secondary);">Fuzzy match threshold</span>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <input type="range" id="fuzzyThreshold" min="50" max="100" value="80" style="width:80px;accent-color:var(--accent-blue);" oninput="document.getElementById('fuzzyVal').textContent=this.value+'%'">
+                  <span id="fuzzyVal" style="font-size:12px;color:var(--accent-blue);font-weight:700;min-width:32px;">80%</span>
+                </div>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="step-nav">
+        <button class="btn btn-secondary" onclick="goToStep(1)">← Back</button>
+        <button class="btn btn-primary btn-lg" onclick="startValidation()" id="validateBtn">
+          🚀 Start Validation
+        </button>
+      </div>
+    </div>
+
+    <!-- ===== STEP 3 ===== -->
+    <div class="step-panel" id="stepPanel3">
+      <!-- Performance Bar -->
+      <div class="perf-bar" id="perfBar" style="display:none;">
+        <div class="perf-item"><div class="perf-dot" style="background:var(--accent-blue);"></div><span>Processing time: <strong id="perfTime">—</strong></span></div>
+        <div class="perf-item"><div class="perf-dot" style="background:var(--success);"></div><span>Rows scanned: <strong id="perfRows">—</strong></span></div>
+        <div class="perf-item"><div class="perf-dot" style="background:var(--warning);"></div><span>Match column: <strong id="perfCol">—</strong></span></div>
+        <div class="perf-item"><div class="perf-dot" style="background:var(--accent-cyan);"></div><span>Match type: <strong id="perfMatchType">—</strong></span></div>
+      </div>
+      <!-- Stats Dashboard -->
+      <div class="stats-grid" id="statsDashboard" style="display:none;">
+        <div class="stat-card total">
+          <div class="stat-val total" id="statTotal">0</div>
+          <div class="stat-label">Total Searched</div>
+        </div>
+        <div class="stat-card found">
+          <div class="stat-val found" id="statFound">0</div>
+          <div class="stat-label">Found ✅</div>
+          <div class="stat-sub" id="statFoundPct">0%</div>
+        </div>
+        <div class="stat-card notfound">
+          <div class="stat-val notfound" id="statNotFound">0</div>
+          <div class="stat-label">Not Found ❌</div>
+          <div class="stat-sub" id="statNotFoundPct">0%</div>
+        </div>
+        <div class="stat-card accuracy">
+          <div class="stat-val accuracy" id="statAccuracy">0%</div>
+          <div class="stat-label">Match Rate</div>
+        </div>
+      </div>
+      <!-- Charts & Summary Row -->
+      <div class="two-col" style="margin-bottom:20px;display:none;" id="chartsRow">
+        <div class="card" id="pieChartCard">
+          <div class="card-title" style="margin-bottom:12px;"><span class="icon">🥧</span> Distribution</div>
+          <div class="pie-chart-container">
+            <div class="pie-chart" id="pieChart"></div>
+            <div class="pie-legend">
+              <div class="legend-item"><div class="legend-dot" style="background:var(--success);"></div><span id="legendFound">Found: 0</span></div>
+              <div class="legend-item"><div class="legend-dot" style="background:var(--error);"></div><span id="legendNotFound">Not Found: 0</span></div>
+              <div class="legend-item" id="legendDupItem" style="display:none;"><div class="legend-dot" style="background:var(--warning);"></div><span id="legendDup">Duplicates: 0</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title" style="margin-bottom:12px;"><span class="icon">📈</span> Quick Stats</div>
+          <div style="display:flex;flex-direction:column;gap:10px;" id="quickStats"></div>
+        </div>
+      </div>
+      <!-- Filter Bar -->
+      <div class="filter-bar" id="filterBarEl" style="display:none;">
+        <input type="search" class="filter-search" id="resultSearchInput" placeholder="🔍 Search within results..." oninput="debounceFilter()" onkeydown="if(event.key==='Escape')this.value='',renderResults()">
+        <div class="filter-btns">
+          <button class="filter-btn active" id="filterAll" onclick="setFilter('all')">All</button>
+          <button class="filter-btn found-filter" id="filterFound" onclick="setFilter('found')">✅ Found</button>
+          <button class="filter-btn notfound-filter" id="filterNotFound" onclick="setFilter('notfound')">❌ Not Found</button>
+        </div>
+        <select id="sortSelect" style="font-size:12px;padding:6px 10px;" onchange="applySortFromSelect()">
+          <option value="">Sort by...</option>
+          <option value="id_asc">ID A→Z</option>
+          <option value="id_desc">ID Z→A</option>
+          <option value="status_found">Status: Found First</option>
+          <option value="status_notfound">Status: Not Found First</option>
+          <option value="confidence_desc">Confidence ↓</option>
+        </select>
+        <div style="font-size:12px;color:var(--text-muted);">Showing <strong id="showingCount" style="color:var(--text-primary);">0</strong> results</div>
+      </div>
+      <!-- Results Table -->
+      <div class="card" style="padding:0;overflow:hidden;display:none;" id="resultsCard">
+        <div class="results-wrap" id="resultsWrap">
+          <div class="empty-state" id="emptyState">
+            <div class="icon">🔍</div>
+            <div class="title">No results yet</div>
+            <div>Complete Step 1 and Step 2 to see validation results here</div>
+          </div>
+          <table class="results-table" id="resultsTable" style="display:none;">
+            <thead id="resultsTableHead"></thead>
+            <tbody id="resultsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <!-- Export Section -->
+      <div class="export-section" id="exportSection" style="display:none;margin-top:20px;">
+        <div>
+          <div class="export-title">📥 Export Results</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">Download your validation results in multiple formats</div>
+        </div>
+        <div class="export-btns">
+          <button class="btn btn-success" onclick="exportToExcel()">📊 Export to Excel</button>
+          <button class="btn btn-secondary" onclick="exportToCSV('found')">📄 Export Found (CSV)</button>
+          <button class="btn btn-secondary" onclick="exportToCSV('notfound')">📄 Export Not Found (CSV)</button>
+          <button class="btn btn-secondary" onclick="copyToClipboard()">📋 Copy to Clipboard</button>
+          <button class="btn btn-secondary" onclick="goToStep(1)">🔄 New Validation</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="watermark">Device Portal Validator Pro · Enterprise Edition · All processing done locally in browser</div>
+
+<script>
+// ============================================================
+// STATE MANAGEMENT
+// ============================================================
+const state = {
+  portalData: [],           // All rows from portal file
+  portalHeaders: [],        // Column headers
+  portalSheets: {},         // All sheets {name: [{...}]}
+  activeSheet: '',          // Active sheet name
+  selectedColumn: null,     // Selected device ID column
+  matchType: 'exact',       // exact | fuzzy | contains
+  searchIds: [],            // IDs to search
+  results: [],              // Validation results
+  currentFilter: 'all',     // all | found | notfound
+  sortColumn: null,
+  sortDir: 'asc',
+  filterText: '',
+  filterTimer: null,
+  startTime: null,
+  processingTime: null,
+  portalFileName: '',
+  portalFileSize: 0,
+  searchFileData: [],
+  searchFileHeaders: [],
+  searchSelectedCol: null,
+  activeTab: 1,
+  currentStep: 1,
+  duplicateIds: [],
+  pageSize: 100,
+  currentPage: 0,
+  allFilteredResults: [],
+};
+
+// ============================================================
+// INITIALIZATION
+// ============================================================
+document.addEventListener('DOMContentLoaded', () => {
+  loadFromLocalStorage();
+  initKeyboardShortcuts();
+  updateStep2Summary();
+});
+
+function loadFromLocalStorage() {
+  try {
+    const saved = localStorage.getItem('dpvp_colMapping');
+    if (saved) {
+      const data = JSON.parse(saved);
+      if (data.column) state.selectedColumn = data.column;
+    }
+  } catch(e) {}
+}
+
+function saveColumnMapping() {
+  try {
+    localStorage.setItem('dpvp_colMapping', JSON.stringify({column: state.selectedColumn, ts: Date.now()}));
+  } catch(e) {}
+}
+
+// ============================================================
+// STEP NAVIGATION
+// ============================================================
+function goToStep(n) {
+  if (n === 2 && !state.selectedColumn) { toast('Please complete Step 1 first', 'warning'); return; }
+  if (n === 3 && state.results.length === 0) { toast('Please run validation first', 'warning'); return; }
+  state.currentStep = n;
+  document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('stepPanel' + n).classList.add('active');
+  updateWizardUI();
+}
+
+function updateWizardUI() {
+  const n = state.currentStep;
+  [1,2,3].forEach(i => {
+    const circle = document.getElementById('step' + i + 'Circle');
+    const label = document.getElementById('step' + i + 'Label');
+    circle.classList.remove('active','completed');
+    label.classList.remove('active');
+    if (i < n) { circle.classList.add('completed'); circle.textContent = '✓'; }
+    else if (i === n) { circle.classList.add('active'); circle.textContent = i; label.classList.add('active'); }
+    else { circle.textContent = i; }
+  });
+  document.getElementById('conn12').classList.toggle('completed', n > 1);
+  document.getElementById('conn23').classList.toggle('completed', n > 2);
+}
+
+function proceedToStep2() {
+  if (!state.selectedColumn) { toast('Please select a Device ID column', 'warning'); return; }
+  document.getElementById('s2PortalRows').textContent = state.portalData.length.toLocaleString();
+  goToStep(2);
+  updateStep2Summary();
+}
+
+// ============================================================
+// FILE UPLOAD & PARSING
+// ============================================================
+function handleDrag(e, id) {
+  e.preventDefault();
+  document.getElementById(id).classList.add('drag-over');
+}
+function handleDragLeave(e, id) {
+  document.getElementById(id).classList.remove('drag-over');
+}
+function handleDrop(e, id, type) {
+  e.preventDefault();
+  document.getElementById(id).classList.remove('drag-over');
+  const files = e.dataTransfer.files;
+  if (files.length > 0) processFile(files[0], type);
+}
+function handleFileSelect(e, type) {
+  const file = e.target.files[0];
+  if (file) processFile(file, type);
+}
+
+function processFile(file, type) {
+  // Validate file type
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (!['xlsx','xls','csv'].includes(ext)) {
+    toast('Invalid file format. Please use .xlsx, .xls, or .csv', 'error');
+    return;
+  }
+  // Size warning
+  if (file.size > 5 * 1024 * 1024) {
+    toast('⚠️ Large file detected (' + formatSize(file.size) + '). Processing may take a moment.', 'warning');
+  }
+
+  if (type === 'portal') {
+    state.portalFileName = file.name;
+    state.portalFileSize = file.size;
+    showUploadProgress('1', true);
+    parseExcelFile(file, (sheets, progress) => {
+      updateProgress('1', progress);
+    }, (sheets) => {
+      showUploadProgress('1', false);
+      state.portalSheets = sheets;
+      const sheetNames = Object.keys(sheets);
+      state.activeSheet = sheetNames[0];
+      state.portalData = sheets[sheetNames[0]];
+      state.portalHeaders = state.portalData.length > 0 ? Object.keys(state.portalData[0]) : [];
+      renderSheetTabs(sheetNames);
+      renderPortalFileInfo(file);
+      renderPreview();
+      renderColumnSelector();
+      updateHeaderStats();
+      toast('✅ Portal file loaded: ' + state.portalData.length.toLocaleString() + ' rows found', 'success');
+    });
+  } else if (type === 'search') {
+    parseExcelFile(file, null, (sheets) => {
+      const sheetNames = Object.keys(sheets);
+      state.searchFileData = sheets[sheetNames[0]];
+      state.searchFileHeaders = state.searchFileData.length > 0 ? Object.keys(state.searchFileData[0]) : [];
+      renderSearchFileInfo(file);
+      renderSearchColumnChips();
+    });
+  }
+}
+
+function parseExcelFile(file, progressCb, doneCb) {
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      if (progressCb) progressCb(30);
+      const data = new Uint8Array(e.target.result);
+      const workbook = XLSX.read(data, {type: 'array', cellDates: true});
+      if (progressCb) progressCb(60);
+      const sheets = {};
+      workbook.SheetNames.forEach(name => {
+        const ws = workbook.Sheets[name];
+        const json = XLSX.utils.sheet_to_json(ws, {defval: '', raw: false});
+        sheets[name] = json;
+      });
+      if (progressCb) progressCb(100);
+      setTimeout(() => doneCb(sheets), 300);
+    } catch(err) {
+      toast('Error parsing file: ' + err.message, 'error');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function showUploadProgress(id, show) {
+  document.getElementById('uploadProgress' + id).style.display = show ? 'block' : 'none';
+  if (show) updateProgress(id, 0);
+}
+function updateProgress(id, pct) {
+  document.getElementById('prog' + id + 'Fill').style.width = pct + '%';
+  document.getElementById('prog' + id + 'Text').textContent = pct + '%';
+}
+
+function renderPortalFileInfo(file) {
+  const el = document.getElementById('fileInfo1');
+  el.style.display = 'block';
+  el.innerHTML = `
+    <div class="file-info">
+      <div class="file-icon">📊</div>
+      <div class="file-details">
+        <div class="file-name">${escHtml(file.name)}</div>
+        <div class="file-meta">${formatSize(file.size)} · ${state.portalData.length.toLocaleString()} rows · ${state.portalHeaders.length} columns</div>
+      </div>
+      <div class="file-badge">✅ Loaded</div>
+    </div>`;
+  document.getElementById('sheetSelectorCard').style.display = 'block';
+  document.getElementById('columnMappingCard').style.display = 'block';
+  document.getElementById('previewCard').style.display = 'block';
+  document.getElementById('colInfoCard').style.display = 'block';
+  document.getElementById('step1NextBtn').disabled = !state.selectedColumn;
+  renderDatasetInfo();
+  updateChecklist();
+}
+
+function renderDatasetInfo() {
+  const el = document.getElementById('datasetInfo');
+  const items = [
+    {label:'Total Rows', val: state.portalData.length.toLocaleString(), color: 'var(--accent-blue)'},
+    {label:'Columns', val: state.portalHeaders.length, color: 'var(--accent-cyan)'},
+    {label:'Sheets', val: Object.keys(state.portalSheets).length, color: 'var(--warning)'},
+    {label:'File Size', val: formatSize(state.portalFileSize), color: 'var(--success)'},
+  ];
+  el.innerHTML = items.map(i => `
+    <div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-xs);padding:12px;text-align:center;">
+      <div style="font-size:20px;font-weight:800;color:${i.color};">${i.val}</div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">${i.label}</div>
+    </div>`).join('');
+}
+
+function renderSheetTabs(names) {
+  const el = document.getElementById('sheetTabs');
+  el.innerHTML = names.map((n,i) => `
+    <div class="sheet-tab ${i===0?'active':''}" onclick="switchSheet('${escHtml(n)}',this)">${escHtml(n)}</div>
+  `).join('');
+}
+
+function switchSheet(name, el) {
+  document.querySelectorAll('.sheet-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  state.activeSheet = name;
+  state.portalData = state.portalSheets[name];
+  state.portalHeaders = state.portalData.length > 0 ? Object.keys(state.portalData[0]) : [];
+  state.selectedColumn = null;
+  renderPreview();
+  renderColumnSelector();
+  renderDatasetInfo();
+  document.getElementById('step1NextBtn').disabled = true;
+  updateHeaderStats();
+}
+
+function renderPreview() {
+  const el = document.getElementById('previewTable');
+  const subtitle = document.getElementById('previewSubtitle');
+  const badge = document.getElementById('previewBadge');
+  const rows = state.portalData.slice(0,10);
+  badge.textContent = state.portalData.length.toLocaleString() + ' rows';
+  subtitle.textContent = `Showing first ${Math.min(10,state.portalData.length)} of ${state.portalData.length.toLocaleString()} rows`;
+  if (rows.length === 0) { el.innerHTML = '<tr><td style="padding:20px;color:var(--text-muted);">No data found</td></tr>'; return; }
+  const headers = Object.keys(rows[0]);
+  el.innerHTML = `
+    <thead><tr>${headers.map(h=>`<th>${escHtml(h)}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(r=>`<tr>${headers.map(h=>`<td>${escHtml(String(r[h]||''))}</td>`).join('')}</tr>`).join('')}</tbody>`;
+}
+
+function renderColumnSelector() {
+  const el = document.getElementById('columnSelector');
+  el.innerHTML = state.portalHeaders.map(h => {
+    const isSelected = h === state.selectedColumn;
+    // Try to auto-select saved column
+    const savedCol = (() => { try { return JSON.parse(localStorage.getItem('dpvp_colMapping')||'{}').column; } catch(e){return null;} })();
+    const autoSel = h === savedCol;
+    return `<div class="col-chip ${isSelected||autoSel?'selected':''}" onclick="selectColumn('${escHtml(h)}',this)">${escHtml(h)}</div>`;
+  }).join('');
+  // Auto-select if saved
+  const savedEl = el.querySelector('.col-chip.selected');
+  if (savedEl) {
+    const h = savedEl.textContent;
+    if (!state.selectedColumn) { state.selectedColumn = h; document.getElementById('step1NextBtn').disabled = false; }
+  }
+}
+
+function selectColumn(col, el) {
+  state.selectedColumn = col;
+  document.querySelectorAll('#columnSelector .col-chip').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('step1NextBtn').disabled = false;
+  saveColumnMapping();
+  updateChecklist();
+  toast(`Device ID column set to: "${col}"`, 'info');
+}
+
+function updateChecklist() {
+  const hasFile = state.portalData.length > 0;
+  const hasCol = !!state.selectedColumn;
+  document.getElementById('chk1FileUpload').textContent = hasFile ? '✅' : '⬜';
+  document.getElementById('chk1ColSelect').textContent = hasCol ? '✅' : '⬜';
+  document.getElementById('chk1DataReady').textContent = (hasFile && hasCol) ? '✅' : '⬜';
+}
+
+// ============================================================
+// SEARCH FILE (Tab 2)
+// ============================================================
+function renderSearchFileInfo(file) {
+  const el = document.getElementById('searchFileInfo');
+  el.style.display = 'block';
+  el.innerHTML = `
+    <div class="file-info">
+      <div class="file-icon">📋</div>
+      <div class="file-details">
+        <div class="file-name">${escHtml(file.name)}</div>
+        <div class="file-meta">${formatSize(file.size)} · ${state.searchFileData.length} rows · ${state.searchFileHeaders.length} columns</div>
+      </div>
+      <div class="file-badge">✅ Loaded</div>
+    </div>`;
+  document.getElementById('searchColSelector').style.display = 'block';
+}
+
+function renderSearchColumnChips() {
+  const el = document.getElementById('searchColumnChips');
+  el.innerHTML = state.searchFileHeaders.map((h,i) =>
+    `<div class="col-chip ${i===0?'selected':''}" onclick="selectSearchColumn('${escHtml(h)}',this)">${escHtml(h)}</div>`
+  ).join('');
+  if (state.searchFileHeaders.length > 0) {
+    state.searchSelectedCol = state.searchFileHeaders[0];
+    loadSearchIdsFromFile();
+  }
+}
+
+function selectSearchColumn(col, el) {
+  state.searchSelectedCol = col;
+  document.querySelectorAll('#searchColumnChips .col-chip').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  loadSearchIdsFromFile();
+}
+
+function loadSearchIdsFromFile() {
+  if (!state.searchSelectedCol || !state.searchFileData.length) return;
+  const ids = state.searchFileData.map(r => String(r[state.searchSelectedCol]||'').trim()).filter(Boolean);
+  const dups = ids.length - new Set(ids).size;
+  document.getElementById('searchIdCount').textContent = `(${ids.length} IDs · ${dups} duplicates)`;
+  document.getElementById('searchIdList').innerHTML = ids.slice(0,50).map(id => `<div>${escHtml(id)}</div>`).join('') + (ids.length > 50 ? `<div style="color:var(--text-muted);">... and ${ids.length-50} more</div>` : '');
+  document.getElementById('searchPreviewIds').style.display = 'block';
+  state.searchIds = ids;
+  updateStep2Summary();
+}
+
+// ============================================================
+// STEP 2 - SEARCH INPUT
+// ============================================================
+function switchTab(n) {
+  state.activeTab = n;
+  [1,2].forEach(i => {
+    document.getElementById('tab' + i).classList.toggle('active', i === n);
+    document.getElementById('tabContent' + i).style.display = i === n ? 'block' : 'none';
+  });
+  updateStep2Summary();
+}
+
+let searchDebounce = null;
+function updateSearchCount() {
+  clearTimeout(searchDebounce);
+  searchDebounce = setTimeout(() => {
+    const text = document.getElementById('searchTextarea').value;
+    const lines = text.split('\n').map(l=>l.trim()).filter(Boolean);
+    const dups = lines.length - new Set(lines).size;
+    document.getElementById('charCounter').textContent = `${lines.length} IDs entered · ${text.length} characters · ${dups} duplicates`;
+    document.getElementById('s2DupIds').textContent = dups;
+    document.getElementById('s2UniqueIds').textContent = (lines.length - dups);
+    document.getElementById('s2TotalIds').textContent = lines.length;
+    state.searchIds = lines;
+  }, 300);
+}
+
+function updateStep2Summary() {
+  let ids = [];
+  if (state.activeTab === 1) {
+    const text = document.getElementById('searchTextarea')?.value || '';
+    ids = text.split('\n').map(l=>l.trim()).filter(Boolean);
+  } else {
+    ids = state.searchIds;
+  }
+  const dups = ids.length - new Set(ids).size;
+  document.getElementById('s2TotalIds').textContent = ids.length;
+  document.getElementById('s2DupIds').textContent = dups;
+  document.getElementById('s2UniqueIds').textContent = ids.length - dups;
+  document.getElementById('s2PortalRows').textContent = state.portalData.length.toLocaleString();
+}
+
+function clearSearch() {
+  document.getElementById('searchTextarea').value = '';
+  document.getElementById('charCounter').textContent = '0 IDs entered · 0 characters';
+  state.searchIds = [];
+  updateStep2Summary();
+}
+
+function sampleData() {
+  const samples = Array.from({length:15},(_,i)=>`DEV-${String(Math.floor(Math.random()*99999)).padStart(5,'0')}`);
+  // Add a few from actual data if available
+  if (state.portalData.length > 0 && state.selectedColumn) {
+    const real = state.portalData.slice(0,5).map(r=>String(r[state.selectedColumn]||'')).filter(Boolean);
+    samples.splice(0, real.length, ...real);
+  }
+  document.getElementById('searchTextarea').value = samples.join('\n');
+  updateSearchCount();
+  toast('Sample IDs loaded', 'info');
+}
+
+function deduplicateSearch() {
+  const text = document.getElementById('searchTextarea').value;
+  const lines = text.split('\n').map(l=>l.trim()).filter(Boolean);
+  const unique = [...new Set(lines)];
+  const removed = lines.length - unique.length;
+  document.getElementById('searchTextarea').value = unique.join('\n');
+  updateSearchCount();
+  toast(`Removed ${removed} duplicate(s)`, removed>0 ? 'success' : 'info');
+}
+
+// ============================================================
+// VALIDATION ENGINE
+// ============================================================
+function getSearchIds() {
+  let ids = [];
+  if (state.activeTab === 1) {
+    const text = document.getElementById('searchTextarea').value;
+    ids = text.split('\n').map(l=>l.trim()).filter(Boolean);
+  } else {
+    ids = state.searchIds;
+  }
+  return ids;
+}
+
+function startValidation() {
+  const ids = getSearchIds();
+  if (ids.length === 0) { toast('Please enter at least one Device ID to search', 'warning'); return; }
+  if (!state.selectedColumn) { toast('Please select a Device ID column in Step 1', 'warning'); return; }
+  if (state.portalData.length === 0) { toast('Please upload the portal file in Step 1', 'warning'); return; }
+
+  // Get match type
+  const matchTypeEl = document.querySelector('input[name="matchType"]:checked');
+  state.matchType = matchTypeEl ? matchTypeEl.value : 'exact';
+  const caseInsensitive = document.getElementById('chkCaseInsensitive').checked;
+  const trimWS = document.getElementById('chkTrimWhitespace').checked;
+  const fuzzyThreshold = parseInt(document.getElementById('fuzzyThreshold').value) / 100;
+
+  showProcessingOverlay('Validating Device IDs...', 'Analyzing ' + ids.length + ' IDs against ' + state.portalData.length.toLocaleString() + ' portal records');
+  state.startTime = performance.now();
+
+  // Build index for fast lookup
+  const colData = state.portalData.map(row => {
+    let val = String(row[state.selectedColumn] || '');
+    if (trimWS) val = val.trim();
+    if (caseInsensitive) val = val.toLowerCase();
+    return {original: row, key: val};
+  });
+
+  // Process in chunks
+  const results = [];
+  const dupsSet = {};
+  state.duplicateIds = [];
+
+  const uniqueIds = document.getElementById('chkSkipDuplicates').checked ? [...new Set(ids)] : ids;
+  ids.forEach(id => {
+    const norm = id;
+    if (!dupsSet[norm]) dupsSet[norm] = 0;
+    dupsSet[norm]++;
+    if (dupsSet[norm] > 1) state.duplicateIds.push(id);
+  });
+
+  let processed = 0;
+  const CHUNK = 200;
+
+  function processChunk(startIdx) {
+    const chunk = uniqueIds.slice(startIdx, startIdx + CHUNK);
+    chunk.forEach(rawId => {
+      let searchKey = rawId;
+      if (trimWS) searchKey = searchKey.trim();
+      if (caseInsensitive) searchKey = searchKey.toLowerCase();
+
+      let matchedRow = null;
+      let confidence = 0;
+
+      if (state.matchType === 'exact') {
+        const found = colData.find(d => d.key === searchKey);
+        if (found) { matchedRow = found.original; confidence = 100; }
+      } else if (state.matchType === 'contains') {
+        const found = colData.find(d => d.key.includes(searchKey) || searchKey.includes(d.key));
+        if (found) {
+          matchedRow = found.original;
+          const shorter = Math.min(found.key.length, searchKey.length);
+          const longer = Math.max(found.key.length, searchKey.length);
+          confidence = Math.round((shorter / longer) * 100);
+        }
+      } else if (state.matchType === 'fuzzy') {
+        let best = null, bestScore = 0;
+        colData.forEach(d => {
+          const score = fuzzyScore(searchKey, d.key);
+          if (score > bestScore) { bestScore = score; best = d; }
+        });
+        if (best && bestScore >= fuzzyThreshold) {
+          matchedRow = best.original;
+          confidence = Math.round(bestScore * 100);
+        }
+      }
+
+      results.push({
+        id: rawId,
+        found: !!matchedRow,
+        data: matchedRow,
+        confidence: matchedRow ? confidence : 0,
+        isDuplicate: (dupsSet[rawId] || 0) > 1,
+      });
+      processed++;
+    });
+
+    const pct = Math.round((processed / uniqueIds.length) * 100);
+    updateProcessingProgress(pct, 'Processed ' + processed + ' of ' + uniqueIds.length + ' IDs');
+
+    if (startIdx + CHUNK < uniqueIds.length) {
+      setTimeout(() => processChunk(startIdx + CHUNK), 0);
+    } else {
+      finishValidation(results);
+    }
+  }
+
+  setTimeout(() => processChunk(0), 100);
+}
+
+function fuzzyScore(a, b) {
+  if (a === b) return 1;
+  if (a.length === 0 || b.length === 0) return 0;
+  const longer = a.length > b.length ? a : b;
+  const shorter = a.length > b.length ? b : a;
+  const editDist = levenshtein(shorter, longer);
+  return (longer.length - editDist) / longer.length;
+}
+
+function levenshtein(a, b) {
+  const m = a.length, n = b.length;
+  const dp = Array.from({length:m+1},(_,i)=>Array.from({length:n+1},(_,j)=>i===0?j:j===0?i:0));
+  for(let i=1;i<=m;i++) for(let j=1;j<=n;j++) {
+    dp[i][j] = a[i-1]===b[j-1] ? dp[i-1][j-1] : 1+Math.min(dp[i-1][j],dp[i][j-1],dp[i-1][j-1]);
+  }
+  return dp[m][n];
+}
+
+function finishValidation(results) {
+  state.results = results;
+  state.processingTime = Math.round(performance.now() - state.startTime);
+  hideProcessingOverlay();
+  goToStep(3);
+  renderResultsStep();
+  updateHeaderStats();
+  toast(`✅ Validation complete! ${results.filter(r=>r.found).length} found, ${results.filter(r=>!r.found).length} not found`, 'success');
+}
+
+// ============================================================
+// RESULTS RENDERING
+// ============================================================
+function renderResultsStep() {
+  const found = state.results.filter(r => r.found);
+  const notFound = state.results.filter(r => !r.found);
+  const total = state.results.length;
+  const foundPct = total > 0 ? Math.round((found.length/total)*100) : 0;
+
+  // Stats
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statFound').textContent = found.length;
+  document.getElementById('statNotFound').textContent = notFound.length;
+  document.getElementById('statFoundPct').textContent = foundPct + '%';
+  document.getElementById('statNotFoundPct').textContent = (100-foundPct) + '%';
+  document.getElementById('statAccuracy').textContent = foundPct + '%';
+
+  // Perf bar
+  document.getElementById('perfTime').textContent = state.processingTime + 'ms';
+  document.getElementById('perfRows').textContent = state.portalData.length.toLocaleString();
+  document.getElementById('perfCol').textContent = state.selectedColumn;
+  document.getElementById('perfMatchType').textContent = state.matchType;
+
+  // Pie chart
+  const deg = found.length > 0 ? Math.round((found.length / total) * 360) : 0;
+  document.getElementById('pieChart').style.background = `conic-gradient(var(--success) 0deg ${deg}deg, var(--error) ${deg}deg 360deg)`;
+  document.getElementById('legendFound').textContent = `Found: ${found.length} (${foundPct}%)`;
+  document.getElementById('legendNotFound').textContent = `Not Found: ${notFound.length} (${100-foundPct}%)`;
+
+  // Quick stats
+  const avgConf = found.length > 0 ? Math.round(found.reduce((s,r)=>s+r.confidence,0)/found.length) : 0;
+  const dups = state.duplicateIds.length;
+  document.getElementById('quickStats').innerHTML = [
+    {label:'Average Confidence', val: avgConf + '%', color: 'var(--accent-cyan)'},
+    {label:'Duplicates Found', val: dups, color: dups > 0 ? 'var(--warning)' : 'var(--success)'},
+    {label:'Match Type', val: state.matchType.charAt(0).toUpperCase()+state.matchType.slice(1), color: 'var(--accent-blue)'},
+    {label:'Processing Time', val: state.processingTime + 'ms', color: 'var(--text-secondary)'},
+  ].map(i=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
+      <span style="font-size:12px;color:var(--text-muted);">${i.label}</span>
+      <span style="font-size:13px;font-weight:700;color:${i.color};">${i.val}</span>
+    </div>`).join('');
+
+  // Show elements
+  document.getElementById('statsDashboard').style.display = 'grid';
+  const chartsRow = document.getElementById('chartsRow');
+  chartsRow.style.display = 'grid';
+  document.getElementById('perfBar').style.display = 'flex';
+  document.getElementById('filterBarEl').style.display = 'flex';
+  document.getElementById('resultsCard').style.display = 'block';
+  document.getElementById('exportSection').style.display = 'flex';
+
+  // Duplicate legend
+  if (state.duplicateIds.length > 0) {
+    document.getElementById('legendDupItem').style.display = 'flex';
+    document.getElementById('legendDup').textContent = `Duplicates: ${state.duplicateIds.length}`;
+  }
+
+  renderResults();
+}
+
+function renderResults() {
+  const filter = state.currentFilter;
+  const search = document.getElementById('resultSearchInput')?.value?.toLowerCase() || '';
+
+  let filtered = state.results;
+  if (filter === 'found') filtered = filtered.filter(r => r.found);
+  if (filter === 'notfound') filtered = filtered.filter(r => !r.found);
+  if (search) {
+    filtered = filtered.filter(r => {
+      if (r.id.toLowerCase().includes(search)) return true;
+      if (r.data) {
+        return Object.values(r.data).some(v => String(v).toLowerCase().includes(search));
+      }
+      return false;
+    });
+  }
+
+  // Sort
+  if (state.sortColumn) {
+    filtered = [...filtered].sort((a,b) => {
+      let va = state.sortColumn === '_id' ? a.id : (a.data?.[state.sortColumn]||'');
+      let vb = state.sortColumn === '_id' ? b.id : (b.data?.[state.sortColumn]||'');
+      va = String(va).toLowerCase(); vb = String(vb).toLowerCase();
+      const cmp = va < vb ? -1 : va > vb ? 1 : 0;
+      return state.sortDir === 'asc' ? cmp : -cmp;
+    });
+  }
+
+  state.allFilteredResults = filtered;
+  document.getElementById('showingCount').textContent = filtered.toLocaleString ? filtered.length.toLocaleString() : filtered.length;
+
+  const tableEl = document.getElementById('resultsTable');
+  const emptyEl = document.getElementById('emptyState');
+
+  if (filtered.length === 0) {
+    tableEl.style.display = 'none';
+    emptyEl.style.display = 'block';
+    emptyEl.innerHTML = `<div class="icon">🔎</div><div class="title">No results match your filter</div><div>Try changing your filter or search term</div>`;
+    return;
+  }
+
+  tableEl.style.display = 'table';
+  emptyEl.style.display = 'none';
+
+  // Get all data columns
+  const dataColumns = state.portalHeaders.filter(h => h !== state.selectedColumn);
+  const allCols = [state.selectedColumn, ...dataColumns];
+
+  // Table head
+  document.getElementById('resultsTableHead').innerHTML = `<tr>
+    <th style="width:50px;" onclick="sortResults('_srno')"><span>#</span></th>
+    <th onclick="sortResults('_id')">Searched ID <span class="sort-icon">${getSortIcon('_id')}</span></th>
+    <th style="width:110px;">Status</th>
+    ${allCols.filter(c=>c!==state.selectedColumn||true).map(c=>`<th onclick="sortResults('${escHtml(c)}')">${escHtml(c)} <span class="sort-icon">${getSortIcon(c)}</span></th>`).join('')}
+    <th style="width:120px;">Confidence</th>
+  </tr>`;
+
+  // Render rows (virtual: show first 200 + load more)
+  const pageRows = filtered.slice(0, state.pageSize);
+  document.getElementById('resultsTableBody').innerHTML = pageRows.map((r,i) => buildResultRow(r, i+1, allCols)).join('');
+
+  // Append "load more" if needed
+  if (filtered.length > state.pageSize) {
+    const moreRow = document.createElement('tr');
+    moreRow.id = 'loadMoreRow';
+    moreRow.innerHTML = `<td colspan="${allCols.length+3}" style="text-align:center;padding:16px;">
+      <button class="btn btn-secondary btn-sm" onclick="loadMoreResults(${state.pageSize})">
+        Load more (showing ${state.pageSize} of ${filtered.length})
+      </button>
+    </td>`;
+    document.getElementById('resultsTableBody').appendChild(moreRow);
+  }
+}
+
+function loadMoreResults(current) {
+  const newSize = current + 200;
+  state.pageSize = newSize;
+  renderResults();
+}
+
+function buildResultRow(r, idx, allCols) {
+  const status = r.found
+    ? `<span class="badge badge-found">✅ FOUND</span>`
+    : `<span class="badge badge-notfound">❌ NOT FOUND</span>`;
+  const dupBadge = r.isDuplicate ? `<span class="dup-badge">DUP</span>` : '';
+  const rowClass = r.found ? 'found-row' : 'notfound-row';
+  const confColor = r.confidence >= 90 ? 'var(--success)' : r.confidence >= 70 ? 'var(--warning)' : 'var(--error)';
+  const confHtml = r.found ? `
+    <div class="confidence">
+      <div class="confidence-bar"><div class="confidence-fill" style="width:${r.confidence}%;background:${confColor};"></div></div>
+      <span class="confidence-text" style="color:${confColor};">${r.confidence}%</span>
+    </div>` : '<span style="color:var(--text-muted);font-size:11px;">—</span>';
+
+  const dataCells = allCols.map(col => {
+    if (!r.data) return `<td><span style="color:var(--text-muted);">—</span></td>`;
+    const val = r.data[col] !== undefined ? String(r.data[col]) : '—';
+    const isMatchCol = col === state.selectedColumn;
+    return `<td style="${isMatchCol?'font-weight:600;color:var(--text-primary);':''}" title="${escHtml(val)}">${escHtml(val.length>40?val.slice(0,40)+'…':val)}</td>`;
+  }).join('');
+
+  return `<tr class="${rowClass}">
+    <td style="color:var(--text-muted);font-weight:600;">${idx}</td>
+    <td style="font-weight:600;color:var(--text-primary);">${escHtml(r.id)}${dupBadge}</td>
+    <td>${status}</td>
+    ${dataCells}
+    <td>${confHtml}</td>
+  </tr>`;
+}
+
+function getSortIcon(col) {
+  if (state.sortColumn !== col) return '↕';
+  return state.sortDir === 'asc' ? '↑' : '↓';
+}
+
+function sortResults(col) {
+  if (state.sortColumn === col) {
+    state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+  } else {
+    state.sortColumn = col;
+    state.sortDir = 'asc';
+  }
+  renderResults();
+}
+
+function applySortFromSelect() {
+  const val = document.getElementById('sortSelect').value;
+  if (!val) return;
+  if (val === 'id_asc') { state.sortColumn = '_id'; state.sortDir = 'asc'; }
+  else if (val === 'id_desc') { state.sortColumn = '_id'; state.sortDir = 'desc'; }
+  else if (val === 'status_found') { state.results.sort((a,b) => (b.found?1:0)-(a.found?1:0)); renderResults(); return; }
+  else if (val === 'status_notfound') { state.results.sort((a,b) => (a.found?1:0)-(b.found?1:0)); renderResults(); return; }
+  else if (val === 'confidence_desc') { state.sortColumn = '_conf'; state.sortDir = 'desc'; state.results.sort((a,b)=>b.confidence-a.confidence); renderResults(); return; }
+  renderResults();
+}
+
+function setFilter(f) {
+  state.currentFilter = f;
+  state.pageSize = 100;
+  ['filterAll','filterFound','filterNotFound'].forEach(id => {
+    document.getElementById(id).classList.remove('active');
+  });
+  document.getElementById('filter' + f.charAt(0).toUpperCase() + f.slice(1)).classList.add('active');
+  renderResults();
+}
+
+let filterDebounce = null;
+function debounceFilter() {
+  clearTimeout(filterDebounce);
+  filterDebounce = setTimeout(renderResults, 300);
+}
+
+// ============================================================
+// EXPORT FUNCTIONS
+// ============================================================
+function exportToExcel() {
+  if (state.results.length === 0) { toast('No results to export', 'warning'); return; }
+  const wb = XLSX.utils.book_new();
+  const headers = ['Sr.No', 'Searched ID', 'Status', 'Match Confidence', ...state.portalHeaders];
+
+  // Found sheet
+  const foundData = [headers];
+  state.results.filter(r=>r.found).forEach((r,i) => {
+    const row = [i+1, r.id, 'FOUND', r.confidence+'%', ...state.portalHeaders.map(h => r.data?.[h] || '')];
+    foundData.push(row);
+  });
+  const ws1 = XLSX.utils.aoa_to_sheet(foundData);
+  ws1['!cols'] = headers.map((_,i) => ({wch: i < 4 ? 20 : 18}));
+  XLSX.utils.book_append_sheet(wb, ws1, 'Found Records');
+
+  // Not Found sheet
+  const notFoundData = [['Sr.No', 'Searched ID', 'Status']];
+  state.results.filter(r=>!r.found).forEach((r,i) => {
+    notFoundData.push([i+1, r.id, 'NOT FOUND']);
+  });
+  const ws2 = XLSX.utils.aoa_to_sheet(notFoundData);
+  XLSX.utils.book_append_sheet(wb, ws2, 'Not Found Records');
+
+  // Summary sheet
+  const found = state.results.filter(r=>r.found).length;
+  const total = state.results.length;
+  const summaryData = [
+    ['Device Portal Validator Pro - Summary Report'],
+    ['Generated:', new Date().toLocaleString()],
+    [''],
+    ['Metric', 'Value'],
+    ['Total Searched', total],
+    ['Found', found],
+    ['Not Found', total - found],
+    ['Match Rate', Math.round((found/total)*100) + '%'],
+    ['Processing Time', state.processingTime + 'ms'],
+    ['Match Column', state.selectedColumn],
+    ['Match Type', state.matchType],
+    ['Portal File', state.portalFileName],
+    ['Portal Rows', state.portalData.length],
+  ];
+  const ws3 = XLSX.utils.aoa_to_sheet(summaryData);
+  XLSX.utils.book_append_sheet(wb, ws3, 'Summary Report');
+
+  XLSX.writeFile(wb, 'DevicePortalValidation_' + Date.now() + '.xlsx');
+  toast('✅ Excel file exported successfully!', 'success');
+}
+
+function exportToCSV(type) {
+  if (state.results.length === 0) { toast('No results to export', 'warning'); return; }
+  const rows = type === 'found' ? state.results.filter(r=>r.found) : state.results.filter(r=>!r.found);
+  if (rows.length === 0) { toast('No ' + type + ' records to export', 'warning'); return; }
+
+  const headers = type === 'found'
+    ? ['Sr.No', 'Searched ID', 'Status', 'Confidence', ...state.portalHeaders]
+    : ['Sr.No', 'Searched ID', 'Status'];
+
+  const csvRows = [headers.join(',')];
+  rows.forEach((r,i) => {
+    const vals = type === 'found'
+      ? [i+1, `"${r.id}"`, 'FOUND', r.confidence+'%', ...state.portalHeaders.map(h => `"${String(r.data?.[h]||'').replace(/"/g,'""')}"`)]
+      : [i+1, `"${r.id}"`, 'NOT FOUND'];
+    csvRows.push(vals.join(','));
+  });
+
+  const blob = new Blob([csvRows.join('\n')], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `DevicePortal_${type}_${Date.now()}.csv`;
+  a.click();
+  toast(`✅ CSV exported: ${rows.length} records`, 'success');
+}
+
+function copyToClipboard() {
+  const filtered = state.allFilteredResults.length > 0 ? state.allFilteredResults : state.results;
+  if (filtered.length === 0) { toast('No results to copy', 'warning'); return; }
+  const lines = filtered.map(r => `${r.id}\t${r.found?'FOUND':'NOT FOUND'}\t${r.confidence}%`);
+  const text = 'Searched ID\tStatus\tConfidence\n' + lines.join('\n');
+  navigator.clipboard.writeText(text).then(() => {
+    toast(`✅ ${filtered.length} results copied to clipboard!`, 'success');
+  }).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    toast(`✅ Results copied to clipboard!`, 'success');
+  });
+}
+
+// ============================================================
+// UI HELPERS
+// ============================================================
+function updateHeaderStats() {
+  document.getElementById('hdrRows').textContent = state.portalData.length > 0 ? state.portalData.length.toLocaleString() : '—';
+  const ids = getSearchIds();
+  document.getElementById('hdrSearched').textContent = ids.length > 0 ? ids.length : '—';
+  const found = state.results.filter(r=>r.found).length;
+  document.getElementById('hdrFound').textContent = state.results.length > 0 ? found : '—';
+  document.getElementById('hdrTime').textContent = state.processingTime ? state.processingTime + 'ms' : '—';
+}
+
+function showProcessingOverlay(title, sub) {
+  document.getElementById('processingOverlay').classList.add('show');
+  document.getElementById('processingTitle').textContent = title;
+  document.getElementById('processingSubtitle').textContent = sub;
+  document.getElementById('processingProgressFill').style.width = '0%';
+  document.getElementById('processingProgressText').textContent = '0%';
+}
+function updateProcessingProgress(pct, text) {
+  document.getElementById('processingProgressFill').style.width = pct + '%';
+  document.getElementById('processingProgressText').textContent = text || pct + '%';
+}
+function hideProcessingOverlay() {
+  setTimeout(() => document.getElementById('processingOverlay').classList.remove('show'), 500);
+}
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  document.getElementById('themeBtn').textContent = isDark ? '☀️' : '🌙';
+  toast((isDark ? '☀️ Light' : '🌙 Dark') + ' mode activated', 'info');
+}
+
+function resetAll() {
+  if (!confirm('Reset all data and start over?')) return;
+  Object.assign(state, {
+    portalData:[], portalHeaders:[], portalSheets:{}, activeSheet:'',
+    selectedColumn:null, matchType:'exact', searchIds:[], results:[],
+    currentFilter:'all', sortColumn:null, sortDir:'asc', filterText:'',
+    portalFileName:'', portalFileSize:0, searchFileData:[], searchFileHeaders:[],
+    searchSelectedCol:null, activeTab:1, currentStep:1, duplicateIds:[],
+    pageSize:100, startTime:null, processingTime:null, allFilteredResults:[]
+  });
+  // Reset UI
+  ['fileInfo1','sheetSelectorCard','columnMappingCard','previewCard','colInfoCard'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+  document.getElementById('step1NextBtn').disabled = true;
+  document.getElementById('searchTextarea').value = '';
+  document.getElementById('searchFileInfo').style.display = 'none';
+  document.getElementById('searchColSelector').style.display = 'none';
+  document.getElementById('searchPreviewIds').style.display = 'none';
+  document.getElementById('fileInput1').value = '';
+  document.getElementById('fileInput2').value = '';
+  document.getElementById('charCounter').textContent = '0 IDs entered · 0 characters';
+  ['statsDashboard','chartsRow','perfBar','filterBarEl','exportSection','resultsCard'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+  const rt = document.getElementById('resultsTable');
+  const es = document.getElementById('emptyState');
+  if (rt) rt.style.display = 'none';
+  if (es) { es.style.display = 'block'; es.innerHTML = '<div class="icon">🔍</div><div class="title">No results yet</div><div>Complete Step 1 and Step 2 to see validation results</div>'; }
+  updateChecklist();
+  goToStep(1);
+  updateHeaderStats();
+  toast('🔄 Reset complete', 'info');
+}
+
+function showShortcuts() {
+  const modal = document.createElement('div');
+  modal.style.cssText = 'position:fixed;inset:0;z-index:300;background:rgba(0,0,0,0.7);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;';
+  modal.innerHTML = `<div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius);padding:32px;max-width:440px;width:90%;max-height:80vh;overflow-y:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+      <div style="font-size:16px;font-weight:700;">⌨️ Keyboard Shortcuts</div>
+      <div style="cursor:pointer;font-size:18px;color:var(--text-muted);" onclick="this.closest('[style]').remove()">✕</div>
+    </div>
+    ${[
+      ['Ctrl + O','Open portal file dialog'],
+      ['Ctrl + F','Focus search input (Step 3)'],
+      ['Ctrl + Enter','Start Validation'],
+      ['Ctrl + E','Export to Excel'],
+      ['Ctrl + S','Export to CSV'],
+      ['Escape','Clear search filter / Close modal'],
+      ['Ctrl + Z','Reset All'],
+      ['Ctrl + T','Toggle Dark/Light mode'],
+    ].map(([k,v])=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);">
+      <span style="font-size:13px;color:var(--text-secondary);">${v}</span>
+      <span class="kbd">${k}</span>
+    </div>`).join('')}
+    <button class="btn btn-secondary" style="width:100%;margin-top:16px;" onclick="this.closest('[style]').remove()">Close</button>
+  </div>`;
+  document.body.appendChild(modal);
+}
+
+function initKeyboardShortcuts() {
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey) {
+      switch(e.key.toLowerCase()) {
+        case 'o': e.preventDefault(); document.getElementById('fileInput1').click(); break;
+        case 'f': e.preventDefault();
+          if (state.currentStep === 3) document.getElementById('resultSearchInput')?.focus();
+          break;
+        case 'enter': e.preventDefault();
+          if (state.currentStep === 2) startValidation();
+          break;
+        case 'e': e.preventDefault(); exportToExcel(); break;
+        case 's': e.preventDefault(); if(state.results.length>0) exportToCSV('found'); break;
+        case 'z': e.preventDefault(); resetAll(); break;
+        case 't': e.preventDefault(); toggleTheme(); break;
+      }
+    }
+    if (e.key === 'Escape') {
+      const inp = document.getElementById('resultSearchInput');
+      if (inp && document.activeElement !== inp) { inp.value = ''; renderResults(); }
+    }
+  });
+}
+
+// ============================================================
+// TOAST NOTIFICATIONS
+// ============================================================
+function toast(msg, type = 'info') {
+  const icons = {success:'✅', error:'❌', warning:'⚠️', info:'ℹ️'};
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span class="toast-icon">${icons[type]||'ℹ️'}</span><span class="toast-msg">${escHtml(msg)}</span><span class="toast-close" onclick="this.parentElement.remove()">✕</span>`;
+  document.getElementById('toastContainer').appendChild(el);
+  setTimeout(() => { el.style.animation = 'toastOut 0.3s ease forwards'; setTimeout(() => el.remove(), 300); }, 4000);
+}
+
+// ============================================================
+// UTILITY FUNCTIONS
+// ============================================================
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+}
+
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024*1024) return (bytes/1024).toFixed(1) + ' KB';
+  return (bytes/(1024*1024)).toFixed(1) + ' MB';
+}
+</script>
+</body>
+</html>
